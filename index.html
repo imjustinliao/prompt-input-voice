@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prompt Input Voice</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* shadcn/ui neutral theme tokens (light + dark), radius 0.625rem */
+:root {
+  --radius: 0.625rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --on-destructive: oklch(0.985 0 0);
+  --outline-bg: var(--background);
+  --outline-hover: var(--muted);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --background: oklch(0.145 0 0);
+    --foreground: oklch(0.985 0 0);
+    --card: oklch(0.205 0 0);
+    --primary: oklch(0.922 0 0);
+    --primary-foreground: oklch(0.205 0 0);
+    --muted: oklch(0.269 0 0);
+    --muted-foreground: oklch(0.708 0 0);
+    --accent: oklch(0.269 0 0);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 15%);
+    --ring: oklch(0.556 0 0);
+    --destructive: oklch(0.704 0.191 22.216);
+    --outline-bg: transparent;
+    --outline-hover: oklch(1 0 0 / 4.5%);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --outline-bg: transparent;
+  --outline-hover: oklch(1 0 0 / 4.5%);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Geist, ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-size: 14px;
+  line-height: 20px;
+  -webkit-font-smoothing: antialiased;
+}
+code, .mono { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* ---------- Page chrome ---------- */
+.page { max-width: 1040px; margin: 0 auto; padding: 32px 16px 96px; }
+.topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; justify-content: space-between; margin-bottom: 8px; }
+h1 { font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -0.02em; margin: 0; }
+h2 { font-size: 18px; line-height: 28px; font-weight: 600; letter-spacing: -0.01em; margin: 0 0 4px; }
+h3 { font-size: 15px; line-height: 22px; font-weight: 600; margin: 0; }
+.lede { color: var(--muted-foreground); margin: 4px 0 0; max-width: 64ch; }
+section { margin-top: 40px; }
+.hint-text { color: var(--muted-foreground); margin: 2px 0 14px; max-width: 72ch; }
+.card { border: 1px solid var(--border); border-radius: calc(var(--radius) * 1.4); background: var(--card); }
+
+/* Segmented control (shadcn Toggle Group look) */
+.seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: calc(var(--radius) * 1.2); background: var(--muted); }
+.seg button {
+  all: unset; cursor: pointer; height: 28px; padding: 0 10px; border-radius: calc(var(--radius) * 0.9);
+  font-size: 13px; font-weight: 500; color: var(--muted-foreground); display: inline-flex; align-items: center; gap: 6px;
+}
+.seg button:hover { color: var(--foreground); }
+.seg button[aria-pressed="true"] { background: var(--background); color: var(--foreground); box-shadow: 0 1px 2px oklch(0 0 0 / 0.08); }
+.seg button:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+.ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.ctl label, .ctl .lbl { color: var(--muted-foreground); font-size: 13px; }
+
+/* Comparison rows */
+.row { margin-top: 28px; }
+.opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.opts.wide { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+.opt {
+  position: relative; display: flex; flex-direction: column; gap: 12px; padding: 16px; text-align: left;
+  border: 1px solid var(--border); border-radius: calc(var(--radius) * 1.4); background: var(--card); cursor: pointer;
+  transition: border-color .15s, box-shadow .15s;
+}
+.opt:hover { border-color: var(--ring); }
+.opt[aria-checked="true"] { border-color: var(--foreground); box-shadow: 0 0 0 1px var(--foreground); }
+.opt:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.opt .stage { display: flex; align-items: center; justify-content: center; min-height: 64px; pointer-events: none; }
+.opt .name { font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.opt .why { color: var(--muted-foreground); font-size: 13px; line-height: 18px; margin-top: 2px; }
+.opt .picked { display: none; font-size: 11px; font-weight: 500; padding: 0 6px; border-radius: 6px; background: var(--foreground); color: var(--background); line-height: 18px; }
+.opt[aria-checked="true"] .picked { display: inline-block; }
+.states { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+.state-card { padding: 14px 16px 12px; display: flex; flex-direction: column; gap: 10px; }
+.state-card .cap { font-size: 12px; color: var(--muted-foreground); display: flex; flex-direction: column; gap: 0; }
+.state-card .cap b { color: var(--foreground); font-weight: 600; }
+
+/* Try-it area */
+.try { padding: 40px 16px 28px; display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.try .pi { max-width: 32rem; }
+.diag { width: 100%; max-width: 32rem; display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 12.5px; color: var(--muted-foreground); }
+.diag dt { white-space: nowrap; }
+.diag dd { margin: 0; color: var(--foreground); min-width: 0; overflow-wrap: anywhere; }
+.diag audio { height: 28px; vertical-align: middle; max-width: 100%; }
+.sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.slider { padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.slider .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.slider .val { font-variant-numeric: tabular-nums; color: var(--muted-foreground); font-size: 13px; }
+.slider input[type=range] { width: 100%; accent-color: var(--primary); }
+.slider p { margin: 0; color: var(--muted-foreground); font-size: 13px; line-height: 18px; }
+:root[data-mode="public"] .lab-only { display: none !important; }
+:root:not([data-mode="public"]) .public-only { display: none !important; }
+a.link { color: var(--foreground); text-underline-offset: 3px; }
+.picks-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; }
+#picks-summary { min-width: 0; overflow-wrap: anywhere; }
+pre.code { margin: 0; padding: 14px 16px; overflow-x: auto; border-radius: calc(var(--radius) * 1.4); background: var(--muted); font-family: "Geist Mono", ui-monospace, Menlo, monospace; font-size: 12.5px; line-height: 19px; }
+
+/* ---------- Prompt Input (Input Group, radix-rhea sizes) ---------- */
+.pi { position: relative; width: 100%; text-align: left; --level: 0; --growth: 6; --j1: .5; --j2: .5; --j3: .5; }
+.ig {
+  display: flex; flex-direction: column; width: 100%; min-width: 0;
+  border: 1px solid transparent; border-radius: calc(var(--radius) * 1.8);
+  background: color-mix(in oklab, var(--input) 50%, transparent);
+  transition: color .2s, box-shadow .2s, border-color .2s;
+}
+.ig:has(.ig-textarea:focus-visible) { border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 30%, transparent); }
+.ig-textarea {
+  display: block; width: 100%; min-height: 64px; max-height: 200px; margin: 0; padding: 12px;
+  border: 0; outline: none; background: transparent; resize: none; field-sizing: content;
+  color: var(--foreground); font: inherit; font-size: 14px; line-height: 20px;
+}
+.ig-textarea::placeholder { color: var(--muted-foreground); }
+.ig-textarea[readonly] { cursor: default; }
+.ig-addon { display: flex; align-items: center; gap: 8px; padding: 6px 10px 8px; min-width: 0; color: var(--muted-foreground); font-weight: 500; }
+.pi.compact .ig-addon { padding: 8px 10px; }
+.ml-auto { margin-left: auto; }
+
+.btn {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex-shrink: 0;
+  height: 32px; padding: 0 12px; border: 1px solid transparent; border-radius: calc(var(--radius) * 1.8);
+  background: transparent; background-clip: padding-box; color: inherit; cursor: pointer; user-select: none; outline: none;
+  font: 500 14px/20px Geist, ui-sans-serif, system-ui, sans-serif; white-space: nowrap;
+  transition: all .15s cubic-bezier(.4, 0, .2, 1);
+}
+.btn svg { width: 16px; height: 16px; flex-shrink: 0; pointer-events: none; }
+.btn:focus-visible { border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 30%, transparent); }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn:disabled { opacity: .5; pointer-events: none; }
+.btn-icon { width: 32px; padding: 0; border-radius: 9999px; }
+.btn-outline { border-color: var(--border); background-color: var(--outline-bg); }
+.btn-outline:hover { background-color: var(--outline-hover); color: var(--foreground); }
+.btn-ghost:hover { background-color: var(--muted); color: var(--foreground); }
+.btn-default { background-color: var(--primary); color: var(--primary-foreground); }
+.btn-default:hover { background-color: color-mix(in oklab, var(--primary) 80%, transparent); }
+.menu-label { color: var(--muted-foreground); }
+.btn .chev { width: 16px; height: 16px; opacity: .7; }
+
+/* Mic button: icon per state */
+.mic { overflow: visible; isolation: isolate; }
+.mic .ico { display: none; align-items: center; justify-content: center; }
+.mic .lvl { position: absolute; inset: -4px; border-radius: 9999px; pointer-events: none; z-index: -1; opacity: 0; transition: opacity .15s; }
+.mic .bars { display: none; align-items: center; gap: 2px; height: 14px; }
+.mic .bars i { display: block; width: 2.5px; height: 14px; border-radius: 2px; background: currentColor; transform-origin: center; transition: transform 40ms linear; }
+
+.pi[data-state="idle"] [data-mic] .ico-mic,
+.pi[data-state="starting"] [data-mic] .ico-mic,
+.pi[data-state="listening"] [data-mic] .ico-stop,
+.pi[data-state="stopping"] [data-mic] .ico-spin,
+.pi[data-state="transcribing"] [data-mic] .ico-spin,
+.pi[data-state="downloading"] [data-mic] .ico-spin,
+.pi[data-state="error"] [data-mic] .ico-alert,
+.pi[data-state="unsupported"] [data-mic] .ico-micoff,
+.pi[data-state="denied"] [data-mic] .ico-micoff { display: inline-flex; }
+
+/* Swap placement: one round button that is the mic when the box is empty */
+.pi[data-placement="swap"] .mic-solo { display: none; }
+.pi[data-placement="by-attach"] .mic-right,
+.pi[data-placement="by-send"] .mic-left { display: none; }
+.send-ico { display: inline-flex; }
+.send[data-mic] .send-ico { display: none; }
+.send:not([data-mic]) .ico, .send:not([data-mic]) .lvl,
+.send:not([data-mic]) .bars, .send:not([data-mic]) .tip { display: none !important; }
+.pi:not(.compact) .spacer { display: none; }
+
+.pi[data-state="starting"] [data-mic] { background-color: var(--muted); color: var(--foreground); }
+.pi[data-state="listening"] [data-mic] { background-color: var(--live-bg); color: var(--live-fg); border-color: transparent; }
+.pi[data-state="listening"] [data-mic]:hover { background-color: color-mix(in oklab, var(--live-bg) 85%, transparent); }
+.pi[data-state="stopping"] [data-mic],
+.pi[data-state="transcribing"] [data-mic],
+.pi[data-state="downloading"] [data-mic] { pointer-events: none; }
+.pi[data-state="error"] [data-mic],
+.pi[data-state="denied"] [data-mic] {
+  background-color: color-mix(in oklab, var(--destructive) 10%, transparent); color: var(--destructive); border-color: transparent;
+}
+.pi[data-state="unsupported"] [data-mic] { opacity: .5; pointer-events: none; }
+.pi[data-color="neutral"] { --live-bg: var(--primary); --live-fg: var(--primary-foreground); --live-ring: var(--foreground); --live-dot: var(--foreground); }
+.pi[data-color="red"] { --live-bg: var(--destructive); --live-fg: var(--on-destructive); --live-ring: var(--destructive); --live-dot: var(--destructive); }
+
+/* Level styles while listening */
+.pi[data-state="listening"][data-ring="ring"] [data-mic] .lvl {
+  opacity: calc(.3 + var(--level) * .6); border: 2px solid var(--live-ring);
+  transform: scale(calc(1 + var(--level) * var(--growth) / 20));
+}
+.pi[data-state="listening"][data-ring="halo"] [data-mic] .lvl {
+  inset: 0; opacity: calc(.1 + var(--level) * .25); background: var(--live-ring);
+  transform: scale(calc(1 + var(--level) * var(--growth) / 9));
+}
+.pi[data-state="listening"][data-ring="bars"] [data-mic] .ico-stop { display: none; }
+.pi[data-state="listening"][data-ring="bars"] [data-mic] .bars { display: inline-flex; }
+.pi[data-ring="bars"] [data-mic] .bars i:nth-child(1) { transform: scaleY(calc(.25 + var(--level) * .55 * var(--j1))); }
+.pi[data-ring="bars"] [data-mic] .bars i:nth-child(2) { transform: scaleY(calc(.3 + var(--level) * .7 * (.6 + .4 * var(--j2)))); }
+.pi[data-ring="bars"] [data-mic] .bars i:nth-child(3) { transform: scaleY(calc(.25 + var(--level) * .55 * var(--j3))); }
+.pi[data-state="listening"][data-ring="still"] [data-mic] .lvl { opacity: .45; border: 2px solid var(--live-ring); }
+
+/* Reduce Motion: nothing changes size */
+.pi[data-reduced] [data-mic] .lvl { transform: none !important; transition: opacity .3s linear; }
+.pi[data-reduced][data-state="listening"][data-ring="halo"] [data-mic] .lvl { inset: -3px; }
+.pi[data-reduced="still"][data-state="listening"] [data-mic] .lvl { opacity: .45 !important; }
+.pi[data-reduced="still"][data-state="listening"][data-ring="halo"] [data-mic] .lvl { opacity: .22 !important; }
+.pi[data-reduced="brightness"][data-state="listening"][data-ring="ring"] [data-mic] .lvl,
+.pi[data-reduced="brightness"][data-state="listening"][data-ring="still"] [data-mic] .lvl { opacity: calc(.15 + var(--level) * .85) !important; }
+.pi[data-reduced="brightness"][data-state="listening"][data-ring="halo"] [data-mic] .lvl { opacity: calc(.08 + var(--level) * .4) !important; }
+.pi[data-reduced] [data-mic] .bars i { transition: opacity .3s linear; }
+.pi[data-reduced] [data-mic] .bars i:nth-child(1) { transform: scaleY(.45) !important; }
+.pi[data-reduced] [data-mic] .bars i:nth-child(2) { transform: scaleY(.8) !important; }
+.pi[data-reduced] [data-mic] .bars i:nth-child(3) { transform: scaleY(.55) !important; }
+.pi[data-reduced="brightness"] [data-mic] .bars i { opacity: calc(.4 + var(--level) * .6); }
+
+.ico-spin svg { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Status line: takes the menus' place while voice is active */
+.status { display: none; flex: 1; min-width: 0; align-items: center; gap: 6px; font-size: 13px; font-weight: 400; color: var(--muted-foreground); overflow: hidden; white-space: nowrap; }
+.status .txt { overflow: hidden; text-overflow: ellipsis; }
+.status .dot { width: 6px; height: 6px; border-radius: 9999px; background: var(--live-dot); flex-shrink: 0; display: none; }
+.status .timer { font-variant-numeric: tabular-nums; color: var(--foreground); }
+.status .esc { opacity: .8; }
+.pi[data-state="listening"] .status .dot { display: block; }
+.pi[data-feedback="status"]:not([data-state="idle"]) .status { display: flex; }
+.pi[data-feedback="status"]:not([data-state="idle"]) .menus { display: none; }
+.pi[data-state="error"] .status, .pi[data-state="denied"] .status { color: var(--destructive); }
+.pi.compact .menus { display: none; }
+.pi.compact .spacer { flex: 1; }
+.pi.compact[data-feedback="status"]:not([data-state="idle"]) .spacer { display: none; }
+.menus { display: flex; align-items: center; gap: 8px; margin-left: auto; min-width: 0; }
+
+/* Tooltip feedback (shadcn Tooltip look) */
+.tip {
+  display: none; position: absolute; bottom: calc(100% + 8px); right: -4px; z-index: 5;
+  padding: 6px 12px; border-radius: calc(var(--radius) * 1.4); background: var(--foreground); color: var(--background);
+  font-size: 12px; line-height: 16px; font-weight: 500; white-space: nowrap; pointer-events: none;
+  animation: tip-in .15s cubic-bezier(.4, 0, .2, 1);
+}
+.pi[data-placement="by-attach"] .tip { right: auto; left: -4px; }
+.pi[data-feedback="tooltip"]:not([data-state="idle"]) [data-mic] .tip,
+.pi[data-feedback="placeholder"]:is([data-state="error"], [data-state="denied"], [data-state="unsupported"]) [data-mic] .tip { display: block; }
+.tip .timer { font-variant-numeric: tabular-nums; opacity: .7; margin-left: 4px; }
+@keyframes tip-in { from { opacity: 0; transform: translateY(2px) scale(.95); } }
+.pi[data-reduced] .tip { animation: tip-fade .15s linear; }
+@keyframes tip-fade { from { opacity: 0; } }
+
+/* Narrow boxes drop the menus before anything overlaps */
+.pi { container-type: inline-size; }
+@container (max-width: 420px) { .menus .menu-effort { display: none; } }
+@container (max-width: 260px) { .menus .menu-model { display: none; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="topbar">
+    <div>
+      <h1>Voice input for Prompt Input</h1>
+      <p class="lede">A prototype for shadcn/ui's Prompt Input (not an official shadcn page): a mic button with clear states, live level bars, and speech-to-text in every browser. <a class="link" href="https://github.com/imjustinliao/prompt-input-voice">Code on GitHub</a></p>
+    </div>
+    <div class="ctl">
+      <span class="lbl">Theme</span>
+      <div class="seg" data-pick="theme" role="group" aria-label="Theme">
+        <button data-value="system">System</button><button data-value="light">Light</button><button data-value="dark">Dark</button>
+      </div>
+    </div>
+  </div>
+
+  <section class="card try" aria-label="Working demo">
+    <div id="main-demo" class="pi-host" style="width:100%; display:flex; justify-content:center"></div>
+    <dl class="diag" id="diag"></dl>
+    <div class="ctl" style="justify-content:center">
+      <span class="lbl">Speech engine</span>
+      <div class="seg" data-pick="engine" role="group" aria-label="Speech engine">
+        <button data-value="auto">Auto</button><button data-value="speech">Browser speech only</button><button data-value="record">Recording only</button>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Every state</h2>
+    <p class="hint-text">All the states the mic button can be in.</p>
+    <div class="states" id="states"></div>
+  </section>
+
+  <section>
+    <div class="topbar" style="align-items:flex-end">
+      <div>
+        <h2><span class="lab-only">Pick the design</span><span class="public-only">Design options</span></h2>
+        <p class="hint-text lab-only" style="margin-bottom:0">Each row is one decision. Click a card to use it in the demo above.</p>
+        <p class="hint-text public-only" style="margin-bottom:0">Each row is one design decision. The card marked Picked is what I'd propose. Click another to try it in the demo.</p>
+      </div>
+      <div class="ctl">
+        <span class="lbl lab-only">Previews move with</span>
+        <div class="seg lab-only" data-pick="previewSource" role="group" aria-label="Previews move with">
+          <button data-value="sim">A sample voice</button><button data-value="mic">My mic</button>
+        </div>
+        <span class="lbl">Reduce Motion</span>
+        <div class="seg" data-pick="simulateReduced" role="group" aria-label="Reduce Motion">
+          <button data-value="system">Follow system</button><button data-value="on">Turn on here</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="row" id="row-ring">
+      <h3>1. Level ring</h3>
+      <p class="hint-text">How the button shows it can hear you while you talk.</p>
+      <div class="opts" role="radiogroup" aria-label="Level ring"></div>
+    </div>
+
+    <div class="row" id="row-color">
+      <h3>2. Listening color</h3>
+      <p class="hint-text">The button's color while it listens.</p>
+      <div class="opts" role="radiogroup" aria-label="Listening color"></div>
+    </div>
+
+    <div class="row" id="row-placement">
+      <h3>3. Mic placement</h3>
+      <p class="hint-text">Where the mic button sits in the Prompt Input toolbar.</p>
+      <div class="opts wide" role="radiogroup" aria-label="Mic placement"></div>
+    </div>
+
+    <div class="row" id="row-feedback">
+      <h3>4. Status text</h3>
+      <p class="hint-text">Where the words "Listening", "Transcribing" and error messages appear.</p>
+      <div class="opts wide" role="radiogroup" aria-label="Status text"></div>
+    </div>
+
+    <div class="row" id="row-reduced">
+      <h3>5. With Reduce Motion on</h3>
+      <p class="hint-text">For people who turn on Reduce Motion, nothing grows or shrinks. These previews have it on.</p>
+      <div class="opts" role="radiogroup" aria-label="With Reduce Motion on"></div>
+    </div>
+
+    <div class="row">
+      <h3>6. Timing</h3>
+      <p class="hint-text">These change the demo and every preview.</p>
+      <div class="sliders">
+        <div class="card slider">
+          <div class="top"><b>Ring settle time</b><span class="val" id="val-release"></span></div>
+          <input type="range" id="in-release" min="60" max="600" step="10" aria-label="Ring settle time">
+          <p>How long the ring takes to shrink back after you stop making sound.</p>
+        </div>
+        <div class="card slider">
+          <div class="top"><b>Ring size</b><span class="val" id="val-growth"></span></div>
+          <input type="range" id="in-growth" min="2" max="12" step="1" aria-label="Ring size">
+          <p>How far the ring grows at your loudest.</p>
+        </div>
+        <div class="card slider">
+          <div class="top"><b>Stop after silence</b><span class="val" id="val-silence"></span></div>
+          <div class="seg" data-pick="silence" role="group" aria-label="Stop after silence">
+            <button data-value="0">Never</button><button data-value="3000">3 s</button><button data-value="10000">10 s</button><button data-value="30000">30 s</button>
+          </div>
+          <p>Stop listening on its own once you go quiet. Apple's Dictation waits 30 s.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="row lab-only">
+      <h3>Your picks</h3>
+      <p class="hint-text">Saved in this browser. Copy this line to share your picks.</p>
+      <div class="card picks-card"><span id="picks-summary"></span><button type="button" class="btn btn-outline" id="copy-picks">Copy</button></div>
+    </div>
+
+  </section>
+
+  <section>
+    <h2>The server part (stubbed)</h2>
+    <p class="hint-text">When the browser has no speech engine, or it fails, the button records instead and posts the audio to a route like this. This page fakes the reply so nothing is sent anywhere.</p>
+    <pre class="code" id="server-code"></pre>
+  </section>
+</div>
+
+<script src="voice.js"></script>
+<script src="lab.js"></script>
+</body>
+</html>
